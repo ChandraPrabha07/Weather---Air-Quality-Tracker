@@ -2,13 +2,9 @@
 import requests
 import pandas as pd
 from datetime import datetime, timezone
+from config import API_KEY, LAT, LON
 
 # 1. API CONFIGURATION
-
-API_KEY = "YOUR_API_KEY"
-
-LAT = 11.0168
-LON = 76.9558
 
 URL = "https://api.openweathermap.org/data/2.5/weather"
 
