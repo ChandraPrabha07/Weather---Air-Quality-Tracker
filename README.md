@@ -65,50 +65,71 @@ python weather_api.py
 # Run dashboard
 streamlit run dashboard.py
 ```
-API to Mysql with cron and dashboard- 1
-1. Prepare WSL Ubuntu Environment
-Open Ubuntu WSL.
-Update Ubuntu packages:
- sudo apt-get update
-Upgrade installed packages: 
+---
+
+## API to MySQL with Airflow — Setup Guide
+
+### 1. Prepare WSL Ubuntu Environment
+
+WSL (Windows Subsystem for Linux) lets you run Linux on Windows. This step sets up the Ubuntu environment with Python and the tools needed to run the project.
+
+Open Ubuntu WSL and run:
+
+```bash
+sudo apt-get update
 sudo apt-get upgrade -y
-Install Python and pip: 
 sudo apt-get install python3 python3-pip -y
-Install Python virtual environment: 
 sudo apt-get install python3-venv python3-full -y
-2. Activate Airflow Environment
-Activate the existing Airflow virtual environment: 
+```
+
+### 2. Activate Airflow Environment
+
+Activates the existing Airflow virtual environment and tells Airflow where its home directory is.
+
+```bash
 source ~/airflow_venv/bin/activate
-Set Airflow home directory: 
 export AIRFLOW_HOME=~/airflow
-3. Prepare Weather Project Directory
-Copy the Windows project into WSL: 
+```
+
+### 3. Prepare Weather Project Directory
+
+Copies the Windows project folder into the WSL Linux environment so it can be run from there.
+
+```bash
 cp -r "/mnt/c/Weather & Air Quality Tracker" ~/weather-air-quality-tracker
-Navigate to the project directory: 
 cd ~/weather-air-quality-tracker
-List project files: 
 ls -la
-4. Install Required Python Libraries
-Install Requests: 
+```
+
+### 4. Install Required Python Libraries
+
+Installs the Python packages needed for fetching weather data, processing it, and storing it in MySQL.
+
+```bash
 pip install requests
-Install Pandas: 
 pip install pandas
-Install MySQL Connector: 
 pip install mysql-connector-python
-Verify library installations:
- python -c "import requests, pandas, mysql.connector; print('Libraries installed successfully')"
-5. Install and Configure MySQL
-Start MySQL: 
+
+# Verify installations
+python -c "import requests, pandas, mysql.connector; print('Libraries installed successfully')"
+```
+
+### 5. Install and Configure MySQL
+
+Starts MySQL and creates the database and table that will store the weather data collected by the pipeline.
+
+```bash
 sudo service mysql start
-Check MySQL status: 
 sudo service mysql status
-Open MySQL: 
 sudo mysql
-Create the weather database: 
+```
+
+Inside MySQL shell:
+
+```sql
 CREATE DATABASE weather_db;
-Select the database: 
 USE weather_db;
-Create the weather_observations table using the SQL schema.
+
 CREATE TABLE weather_observations (
     weather_timestamp DATETIME PRIMARY KEY,
     city VARCHAR(100),
@@ -125,60 +146,91 @@ CREATE TABLE weather_observations (
     visibility INT,
     collected_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
-Check the created table: SHOW TABLES;
-Exit MySQL: EXIT;
-6. Configure Weather API and MySQL Credentials
-Navigate to the project directory: 
+
+SHOW TABLES;
+EXIT;
+```
+
+### 6. Configure Weather API and MySQL Credentials
+
+Stores the API key and MySQL connection details in `config.py` so they are not hardcoded in the main script.
+
+```bash
 cd ~/weather-air-quality-tracker
-Open the configuration file: 
 nano config.py
-Configure the OpenWeatherMap API key, latitude, longitude, MySQL host, port, username, password and database name.
-7. Create the Weather Data Pipeline
-Create the pipeline file: 
+```
+
+Add your OpenWeatherMap API key, latitude, longitude, MySQL host, port, username, password, and database name.
+
+### 7. Create the Weather Data Pipeline
+
+Creates the Python script that fetches weather data from the API and inserts it into the MySQL database.
+
+```bash
 nano weather_pipeline.py
-8. Test Python and MySQL Integration
-Navigate to the project directory: 
+```
+
+### 8. Test Python and MySQL Integration
+
+Runs the pipeline manually to verify that data is being fetched from the API and inserted into MySQL correctly before automating it.
+
+```bash
 cd ~/weather-air-quality-tracker
-Activate the Airflow environment: 
 source ~/airflow_venv/bin/activate
-Open MySQL: 
 sudo mysql
-Select the database: 
+```
+
+Inside MySQL shell:
+
+```sql
 USE weather_db;
-Verify inserted weather records: 
 SELECT * FROM weather_observations;
-Check the total number of records: 
 SELECT COUNT(*) FROM weather_observations;
-9. Configure Apache Airflow DAG
-Create the Airflow DAG directory: 
+```
+
+### 9. Configure Apache Airflow DAG
+
+Creates an Airflow DAG (Directed Acyclic Graph) — a scheduled workflow that automatically runs the weather pipeline every 10 minutes.
+
+```bash
 mkdir -p ~/airflow/dags
-Create the DAG Python file:
- nano ~/airflow/dags/weather_to_mysql_dag.py
-Add the Airflow DAG code.
-Configure the execution schedule: schedule=timedelta(minutes=10)
-Save the DAG file.
-10. Verify Airflow DAG
-List available DAGs: 
+nano ~/airflow/dags/weather_to_mysql_dag.py
+```
+
+- Add the Airflow DAG code
+- Set execution schedule: `schedule=timedelta(minutes=10)`
+- Save the file
+
+### 10. Verify Airflow DAG
+
+Confirms that Airflow has detected and registered the DAG file correctly.
+
+```bash
 airflow dags list
-11. Start and Execute Airflow
-Start MySQL: 
+```
+
+### 11. Start and Execute Airflow
+
+Starts Airflow and triggers the DAG for the first time. The web dashboard lets you monitor each run and check logs.
+
+```bash
 sudo service mysql start
-Activate the Airflow environment: 
 source ~/airflow_venv/bin/activate
-Set Airflow home: 
 export AIRFLOW_HOME=~/airflow
-Start Airflow standalone if it is not already running: 
 airflow standalone
-Open the Airflow dashboard: http://localhost:8080
-Enable the weather_to_mysql DAG.
-Trigger the DAG manually for the first execution.
-Monitor the collect_weather task logs.
-12. Verify Automatic MySQL Data Collection
-Open MySQL: 
-sudo mysql
-Select the database: 
+```
+
+- Open the Airflow dashboard: http://localhost:8080
+- Enable the `weather_to_mysql` DAG
+- Trigger the DAG manually for the first execution
+- Monitor the `collect_weather` task logs
+
+### 12. Verify Automatic MySQL Data Collection
+
+Checks that the DAG is running on schedule and weather records are being automatically inserted into MySQL every 10 minutes.
+
+```sql
 USE weather_db;
-Display the latest weather records: 
 SELECT * FROM weather_observations ORDER BY id DESC;
-Count the collected records: 
 SELECT COUNT(*) FROM weather_observations;
+```
